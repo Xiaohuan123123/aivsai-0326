@@ -1,1 +1,3 @@
+# SPA redirect rule for Cloudflare Pages
+# This will redirect all deep links to index.html except for actual files
 /* /index.html 200

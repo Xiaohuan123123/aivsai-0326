@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { Home as HomeIcon, BookOpen, MessageSquare, User, Plus } from 'lucide-react';
+import { GoogleGenAI } from "@google/genai";
 import Home from './components/Home';
 import RiskReport from './components/RiskReport';
 import SOS from './components/SOS';
@@ -14,13 +15,71 @@ import Practice from './components/Practice';
 import Profile from './components/Profile';
 import AddMomentModal from './components/AddMomentModal';
 
+// Dynamic Logo Generation
+const useAppLogo = () => {
+  useEffect(() => {
+    const generateAndSetLogo = async () => {
+      try {
+        const savedLogo = localStorage.getItem('app_logo_base64');
+        if (savedLogo) {
+          updateIcons(savedLogo);
+          return;
+        }
+
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash-image',
+          contents: {
+            parts: [{ text: "A minimalist, high-quality square app icon logo for 'Human Kernel'. Stylized human core with teal digital accents. Modern, flat design, white background." }],
+          },
+          config: { imageConfig: { aspectRatio: "1:1" } }
+        });
+
+        for (const part of response.candidates[0].content.parts) {
+          if (part.inlineData) {
+            const base64 = `data:image/png;base64,${part.inlineData.data}`;
+            localStorage.setItem('app_logo_base64', base64);
+            updateIcons(base64);
+            break;
+          }
+        }
+      } catch (e) {
+        console.error("Logo generation failed", e);
+      }
+    };
+
+    const updateIcons = (base64: string) => {
+      // Update apple-touch-icon
+      const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+      if (appleIcon) appleIcon.setAttribute('href', base64);
+
+      // Update manifest dynamically is harder, but we can inject a new manifest blob
+      const manifest = {
+        short_name: "HumanKernel",
+        name: "Human Kernel",
+        icons: [{ src: base64, sizes: "192x192 512x512", type: "image/png" }],
+        start_url: "/",
+        display: "standalone",
+        theme_color: "#4ECDC4",
+        background_color: "#ffffff"
+      };
+      const stringManifest = JSON.stringify(manifest);
+      const blob = new Blob([stringManifest], {type: 'application/json'});
+      const manifestURL = URL.createObjectURL(blob);
+      const manifestTag = document.querySelector('link[rel="manifest"]');
+      if (manifestTag) manifestTag.setAttribute('href', manifestURL);
+    };
+
+    generateAndSetLogo();
+  }, []);
+};
+
 function BottomNav() {
   const location = useLocation();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
-  // Don't show nav on SOS page (immersive)
   if (location.pathname === '/sos') return null;
 
   const handleAddMoment = (newMoment: { description: string; tag: string }) => {
@@ -34,7 +93,6 @@ function BottomNav() {
       timestamp: Date.now(),
     };
     localStorage.setItem('human_moments', JSON.stringify([moment, ...moments]));
-    // Force refresh if on profile page
     if (location.pathname === '/profile') {
       window.location.reload();
     }
@@ -79,6 +137,8 @@ function BottomNav() {
 }
 
 export default function App() {
+  useAppLogo(); // Initialize dynamic logo
+  
   return (
     <Router>
       <div className="bg-gray-50 min-h-screen font-sans selection:bg-teal-100 selection:text-teal-900">
@@ -95,3 +155,4 @@ export default function App() {
     </Router>
   );
 }
+

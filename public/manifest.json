@@ -1,0 +1,21 @@
+{
+  "short_name": "HumanKernel",
+  "name": "Human Kernel - AI 焦虑缓解",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/human-kernel/192/192",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://picsum.photos/seed/human-kernel/512/512",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "theme_color": "#4ECDC4",
+  "description": "AI 焦虑缓解与人类优势赋能工具"
+}
